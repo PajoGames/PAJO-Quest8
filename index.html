@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="de">
-	<head>
+	<head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>PAJO Forschungsakademie Unterricht V42</title>
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+		<title>PAJO Forschungsakademie Unterricht V43</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -93,17 +93,6 @@ body {
 		
 	</head>
 	<body>
-<style>
-#gate{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at 50% 35%,#23535a,#081d24 80%);display:grid;place-items:center;overflow:auto;touch-action:pan-y;font:17px system-ui;color:#e8f5ef}
-#gate section{box-sizing:border-box;width:min(92vw,450px);padding:clamp(20px,5vw,40px);background:#102b32;border:1px solid #ba9861;border-radius:17px;box-shadow:0 16px 70px #03181f88}
-#gate h1{font:normal clamp(25px,6vw,34px) Georgia;color:#ffdda2;margin:14px 0 24px}
-#gate small{letter-spacing:3px;color:#8cd8cf}
-#gate input,#gate button{box-sizing:border-box;width:100%;padding:13px;border-radius:9px;border:1px solid #78aba9;font:inherit;margin-top:10px;color:white;background:#091e25}
-#gate button{cursor:pointer;background:#efc687;color:#162d30;font-weight:bold;border-color:#ffd899}
-#gate button:hover{background:#ffdb9f}
-#meldung{font-size:15px;color:#ffcbad;margin:12px 0 0;min-height:22px}
-</style>
-<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p></section></form>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>
@@ -118,10 +107,59 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="pakete.js"></script><script src="index.js"></script>
+		<style>
+:root{--l:env(safe-area-inset-left,0px);--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px)}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+#canvas{position:fixed;inset:0;width:100vw;height:100dvh;touch-action:none}
+#safe{position:fixed;pointer-events:none;inset:var(--t) var(--r) var(--b) var(--l)}
+#gate,#turn{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at 50% 35%,#23535a,#081d24 80%);display:grid;place-items:center;overflow:auto;touch-action:pan-y;font:17px system-ui;color:#e8f5ef;padding:var(--t) var(--r) var(--b) var(--l)}
+#gate section{box-sizing:border-box;width:min(91%,470px);padding:clamp(16px,4vh,36px);background:#102b32;border:1px solid #ba9861;border-radius:17px;box-shadow:0 16px 70px #03181f88}
+#gate h1{font:normal clamp(25px,6vw,34px) Georgia;color:#ffdda2;margin:12px 0 18px}
+#gate small{letter-spacing:3px;color:#8cd8cf}
+#gate input,#gate button,#screen{box-sizing:border-box;width:100%;padding:12px;border-radius:9px;border:1px solid #78aba9;font:inherit;margin-top:9px;color:white;background:#091e25}
+#gate button,#screen{cursor:pointer;background:#efc687;color:#162d30;font-weight:bold;border-color:#ffd899}
+#gate button:hover,#screen:hover{background:#ffdb9f}
+#meldung,#hinweis{font-size:15px;color:#ffcbad;margin:9px 0 0;line-height:1.25}
+#screen{z-index:10;position:fixed;right:calc(var(--r) + 12px);top:calc(var(--t) + 7px);margin:0;width:auto;font:600 15px system-ui}
+#screen.imSpiel{left:50%;transform:translateX(-50%);right:auto;top:calc(var(--t) + 4px);padding:6px 13px;min-height:36px;color:#ffdda2;background:#112c33e8}
+#turn{display:none;text-align:center;padding:24px;font-size:21px}
+@media(orientation:portrait) and (pointer:coarse){body.play #turn{display:grid}body.play #screen{display:none}}
+@media(max-height:420px){#gate section{padding:12px 22px}#gate h1{font-size:24px;margin:4px 0 10px}#gate input,#gate button{padding:9px}}
+@media(max-width:750px){#screen:not(.imSpiel){position:static;margin:10px auto 0;display:block}#screen[hidden]{display:none!important}}
+</style>
+<div id="safe"></div>
+<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p><p id="hinweis"></p><button id="screen" type="button" style="width:auto">⛶ Vollbild</button></section></form>
+<div id="turn">Bitte drehe dein Gerät ins Querformat.</div>
+<script>
+const gate=document.querySelector('#gate'),full=document.querySelector('#screen'),info=document.querySelector('#hinweis');
+const canvas=document.querySelector('#canvas'),doc=document.documentElement;
+function resizeGame(){
+ const vv=window.visualViewport,w=Math.round(vv?.width||innerWidth),h=Math.round(vv?.height||innerHeight),d=devicePixelRatio||1;
+ const a=document.querySelector('#safe').getBoundingClientRect();
+ Object.assign(window,{pajoWidth:w,pajoHeight:h,pajoLeft:a.left,pajoRight:Math.max(0,innerWidth-a.right),pajoTop:a.top,pajoBottom:Math.max(0,innerHeight-a.bottom)});
+ canvas.style.width=w+'px';canvas.style.height=h+'px';
+ if(canvas.width!==Math.round(w*d))canvas.width=Math.round(w*d);
+ if(canvas.height!==Math.round(h*d))canvas.height=Math.round(h*d);
+ full.textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'⛶ Verkleinern':'⛶ Vollbild';
+}
+const canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+if(!canFull){full.hidden=true;info.textContent="Für mehr Platz im Querformat kannst du die Seite in Safari über „Teilen“ zum Home-Bildschirm hinzufügen."}
+full.onclick=async()=>{
+ try{
+ if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+ else await (doc.requestFullscreen||doc.webkitRequestFullscreen).call(doc);
+ }catch(e){info.textContent="Vollbild ist hier gesperrt. Das Spiel läuft auch im Browserfenster."}
+ resizeGame()
+};
+for(const e of ['resize','orientationchange','pageshow','fullscreenchange','webkitfullscreenchange'])window.addEventListener(e,()=>{resizeGame();setTimeout(resizeGame,220)});
+window.visualViewport?.addEventListener('resize',resizeGame);
+window.pajoModal=flag=>full.hidden=(!canFull||flag);
+resizeGame()
+</script>
+<script src="pakete.js"></script><script src="index.js"></script>
 		<script>
 function startQuest(){
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":285590444,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":285621672,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

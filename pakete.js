@@ -1,20 +1,20 @@
 (() => {
-const form=document.querySelector('#gate'),msg=document.querySelector('#meldung'),field=document.querySelector('#code');
+const msg=document.querySelector('#meldung'),field=document.querySelector('#code');
 const bytes=s=>Uint8Array.from(atob(s),v=>v.charCodeAt(0)), utf=s=>new TextEncoder().encode(s);
 const openBlock=async (key,b,label)=>new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:b.subarray(0,12),additionalData:utf(label)},key,b.subarray(12)));
-form.onsubmit=async event=>{
+gate.onsubmit=async event=>{
  event.preventDefault();
  if(!window.crypto?.subtle){msg.textContent="Öffne das Spiel über den HTTPS-Link von GitHub Pages.";return;}
- if(form.querySelector('button').disabled)return;
- form.querySelector('button').disabled=true;msg.textContent="Zugang wird geprüft …";
+ if(gate.querySelector('button').disabled)return;
+ gate.querySelector('button').disabled=true;msg.textContent="Zugang wird geprüft …";
  let key;
  try{
  const base=await crypto.subtle.importKey("raw",utf(field.value.trim()),"PBKDF2",false,["deriveKey"]);
- key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:750000,salt:bytes("ropmgkP6YSc6L7QXcQy/mQ==")},base,{name:"AES-GCM",length:256},false,["decrypt"]);
- await openBlock(key,bytes("n7EewU+ImeWDJQyefjUfwYk+oGADeArrdyQhy3GP34Raiw=="),"access");
- }catch(e){msg.textContent="Das Passwort stimmt nicht. Versuch es noch einmal.";form.querySelector('button').disabled=false;field.select();return;}
- field.value="";form.remove();
-const files={"index.pck": [["teil-c4b91027a8b9949d2da0.bin", 20971520], ["teil-943ab3a98bfb4be343a5.bin", 20971520], ["teil-672e405f200d2b46de83.bin", 20971520], ["teil-2538cf003a9ecbbe98f2.bin", 20971520], ["teil-ae6b12e7417e65633e63.bin", 20971520], ["teil-bd280b3312a16de58c3f.bin", 20971520], ["teil-927ed7856c1d58aa7423.bin", 20971520], ["teil-d9e92674af04d962c290.bin", 20971520], ["teil-924ab37e1bd904a30617.bin", 20971520], ["teil-daab89f090fa526a87dd.bin", 20971520], ["teil-4e2412f6903beb7be3ed.bin", 20971520], ["teil-c5c99ab963f84e4d8114.bin", 20971520], ["teil-181a674f684b8da30fa7.bin", 20971520], ["teil-c310267b751b7306d30b.bin", 12960684]], "index.wasm": [["teil-379a76983c00694bde15.bin", 20971520], ["teil-7cbe356f795973adc6c8.bin", 18543234]]};
+ key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:750000,salt:bytes("YhnbDvXRDMo/d7z0wZXsbQ==")},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+ await openBlock(key,bytes("I96EIRxIa12N47s+BXemxJ+V6/9TDAR27V1Quy9NiLo6Gw=="),"access");
+ }catch(e){msg.textContent="Das Passwort stimmt nicht. Versuch es noch einmal.";gate.querySelector('button').disabled=false;field.select();return;}
+ field.value="";field.blur();document.body.append(full);full.className="imSpiel";gate.remove();document.body.classList.add("play");resizeGame();
+const files={"index.pck": [["teil-bfedb25da7c2eb60747c.bin", 20971520], ["teil-3a604b6c903a31850f0a.bin", 20971520], ["teil-473dd00b7887e71ed0a6.bin", 20971520], ["teil-9ffbcc82577febc304f1.bin", 20971520], ["teil-963be5c131f619c4710f.bin", 20971520], ["teil-965cdd0af7559d7f8c4e.bin", 20971520], ["teil-a0c7e7cd06ea93f3545e.bin", 20971520], ["teil-06a2446f90253ab0c02e.bin", 20971520], ["teil-504fb87b5c9279e1e935.bin", 20971520], ["teil-9f221f0f764338360c10.bin", 20971520], ["teil-4363449036993c472d51.bin", 20971520], ["teil-546b5903f289e7dad380.bin", 20971520], ["teil-c0e0afa5927d7147df68.bin", 20971520], ["teil-c272f465ab6f0d8fe55f.bin", 12991912]], "index.wasm": [["teil-4cdde5af440b0c1456a2.bin", 20971520], ["teil-dae4113d16496f1612c2.bin", 18543234]]};
 const load=window.fetch.bind(window);
 window.fetch=async (source, options)=>{
  const url=new URL(source instanceof Request?source.url:source,location.href);
