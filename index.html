@@ -3,7 +3,7 @@
 	<head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
-		<title>PAJO Forschungsakademie Unterricht V46</title>
+		<title>PAJO Forschungsakademie Unterricht V47</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -121,20 +121,21 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 #gate button:hover,#screen:hover{background:#ffdb9f}
 #meldung,#hinweis{font-size:15px;color:#ffcbad;margin:9px 0 0;line-height:1.25}
 #screen{z-index:10;position:fixed;right:calc(var(--r) + 12px);top:calc(var(--t) + 7px);margin:0;width:auto;font:600 15px system-ui}
-#screen.imSpiel{left:50%;transform:translateX(-50%);right:auto;top:calc(var(--t) + 4px);padding:6px 13px;min-height:36px;color:#ffdda2;background:#112c33e8}
 #turn{display:none;text-align:center;padding:24px;font-size:21px}
-@media(orientation:portrait) and (pointer:coarse){body.play #turn{display:grid}body.play #screen{display:none}}
+@media(orientation:portrait) and (pointer:coarse){body.play #turn{display:grid}}
 @media(max-height:420px){#gate section{padding:12px 22px}#gate h1{font-size:24px;margin:4px 0 10px}#gate input,#gate button{padding:9px}}
-@media(max-width:750px){#screen:not(.imSpiel){position:static;margin:10px auto 0;display:block}#screen[hidden]{display:none!important}}
+@media(max-width:750px){#screen{position:static;margin:10px auto 0;display:block}#screen[hidden]{display:none!important}}
 </style>
 <div id="safe"></div>
-<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8 · V46</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p><p id="hinweis"></p><button id="screen" type="button" style="width:auto">⛶ Vollbild</button></section></form>
+<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8 · V47</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p><p id="hinweis"></p><button id="screen" type="button" style="width:auto">⛶ Vollbild</button></section></form>
 <div id="turn">Bitte drehe dein Gerät ins Querformat.</div>
 <script>
 const gate=document.querySelector('#gate'),full=document.querySelector('#screen'),info=document.querySelector('#hinweis');
 const canvas=document.querySelector('#canvas'),doc=document.documentElement;
+canvas.tabIndex=0;canvas.style.outline='none';
 function resizeGame(){
  const vv=window.visualViewport,w=Math.round(vv?.width||innerWidth),h=Math.round(vv?.height||innerHeight),d=devicePixelRatio||1;
+ if(w<1||h<1)return;
  const a=document.querySelector('#safe').getBoundingClientRect();
  Object.assign(window,{pajoWidth:w,pajoHeight:h,pajoLeft:a.left,pajoRight:Math.max(0,innerWidth-a.right),pajoTop:a.top,pajoBottom:Math.max(0,innerHeight-a.bottom)});
  canvas.style.width=w+'px';canvas.style.height=h+'px';
@@ -144,16 +145,45 @@ function resizeGame(){
 }
 const canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 if(!canFull){full.hidden=true;info.textContent="Für mehr Platz im Querformat kannst du die Seite in Safari über „Teilen“ zum Home-Bildschirm hinzufügen."}
-full.onclick=async()=>{
- try{
- if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
- else await (doc.requestFullscreen||doc.webkitRequestFullscreen).call(doc);
- }catch(e){info.textContent="Vollbild ist hier gesperrt. Das Spiel läuft auch im Browserfenster."}
- resizeGame()
+function focusGame(){
+ if(!gate.isConnected && trip.hidden && document.visibilityState==='visible')canvas.focus({preventScroll:true});
+}
+function syncScreen(){
+ resizeGame();focusGame();
+ requestAnimationFrame(()=>{resizeGame();focusGame()});
+ setTimeout(()=>{resizeGame();focusGame()},220);
+}
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+window.pajoScreen={
+ enabled:canFull,active:isFull(),pending:false,error:false,revision:0,
+ async toggle(){
+  if(this.pending||!canFull)return;
+  this.pending=true;this.error=false;
+  try{
+   if(isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+   else await (doc.requestFullscreen||doc.webkitRequestFullscreen).call(doc);
+  }catch(e){this.reject()}
+  finally{syncScreen();setTimeout(()=>{if(this.pending)this.reject()},2000)}
+ },
+ reject(){
+  this.error=true;this.pending=false;
+  info.textContent="Vollbild ist hier gesperrt. Das Spiel läuft auch im Browserfenster.";
+  focusGame()
+ },
+ changed(){
+  const now=isFull();
+  if(now!==this.active){this.active=now;this.revision++}
+  this.pending=false;this.error=false;syncScreen()
+ }
 };
-for(const e of ['resize','orientationchange','pageshow','fullscreenchange','webkitfullscreenchange'])window.addEventListener(e,()=>{resizeGame();setTimeout(resizeGame,220)});
+full.onclick=()=>pajoScreen.toggle();
+for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>pajoScreen.changed());
+for(const e of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(e,()=>pajoScreen.reject());
+for(const e of ['resize','orientationchange','pageshow'])window.addEventListener(e,()=>{resizeGame();setTimeout(resizeGame,220)});
+window.addEventListener('focus',focusGame);
+canvas.addEventListener('pointerdown',focusGame);
 window.visualViewport?.addEventListener('resize',resizeGame);
-window.pajoModal=flag=>full.hidden=(!canFull||flag);
+
 resizeGame()
 </script>
 <style>
@@ -165,7 +195,7 @@ resizeGame()
 #phase{color:#e5f1eb;margin:14px}
 #reise small{color:#8dd4cf;letter-spacing:3px}
 </style>
-<div hidden id="reise"><section><small>PAJO · QUEST 8 · V46</small><h2>Die Forschungsakademie</h2><progress id="meter" max="1" value="0"></progress><p id="phase">Spieldaten werden geladen …</p><button id="los" hidden>Mit Ton starten</button><button id="retry" hidden>Neu laden</button></section></div>
+<div hidden id="reise"><section><small>PAJO · QUEST 8 · V47</small><h2>Die Forschungsakademie</h2><progress id="meter" max="1" value="0"></progress><p id="phase">Spieldaten werden geladen …</p><button id="los" hidden>Mit Ton starten</button><button id="retry" hidden>Neu laden</button></section></div>
 <script>
 const trip=document.querySelector("#reise"),meter=document.querySelector("#meter"),progressLabel=document.querySelector("#phase"),readyBtn=document.querySelector("#los"),retry=document.querySelector("#retry");
 const channels=new Set();
@@ -233,10 +263,10 @@ window.pajoReady=()=>{meter.hidden=true;progressLabel.textContent="Die Akademie 
 readyBtn.onclick=()=>{resumeAudio();pajoTon.started=true;pajoTon.begin();trip.hidden=true;canvas.focus();resizeGame()};
 window.pajoEnde=()=>{pajoTon.started=false;pajoTon.stop();trip.hidden=false;readyBtn.hidden=true;meter.hidden=true;progressLabel.textContent="Spiel beendet. Du kannst diesen Tab schließen.";retry.textContent="Zum Startbildschirm";retry.hidden=false;for(const ctx of channels)ctx.suspend().catch(()=>{});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
 </script>
-<script src="pakete.js?v=d06dc4d238bef19e"></script><script src="index.js?v=46"></script>
+<script src="pakete.js?v=3237bc5af350aa3b"></script><script src="index.js?v=47"></script>
 		<script>
 function startQuest(){
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":286068992,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":286076320,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
