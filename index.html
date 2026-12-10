@@ -3,7 +3,7 @@
 	<head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
-		<title>PAJO Forschungsakademie Unterricht V45</title>
+		<title>PAJO Forschungsakademie Unterricht V46</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -128,7 +128,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 @media(max-width:750px){#screen:not(.imSpiel){position:static;margin:10px auto 0;display:block}#screen[hidden]{display:none!important}}
 </style>
 <div id="safe"></div>
-<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8 · V45</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p><p id="hinweis"></p><button id="screen" type="button" style="width:auto">⛶ Vollbild</button></section></form>
+<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8 · V46</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p><p id="hinweis"></p><button id="screen" type="button" style="width:auto">⛶ Vollbild</button></section></form>
 <div id="turn">Bitte drehe dein Gerät ins Querformat.</div>
 <script>
 const gate=document.querySelector('#gate'),full=document.querySelector('#screen'),info=document.querySelector('#hinweis');
@@ -165,7 +165,7 @@ resizeGame()
 #phase{color:#e5f1eb;margin:14px}
 #reise small{color:#8dd4cf;letter-spacing:3px}
 </style>
-<div hidden id="reise"><section><small>PAJO · QUEST 8 · V45</small><h2>Die Forschungsakademie</h2><progress id="meter" max="1" value="0"></progress><p id="phase">Spieldaten werden geladen …</p><button id="los" hidden>Mit Ton starten</button><button id="retry" hidden>Neu laden</button></section></div>
+<div hidden id="reise"><section><small>PAJO · QUEST 8 · V46</small><h2>Die Forschungsakademie</h2><progress id="meter" max="1" value="0"></progress><p id="phase">Spieldaten werden geladen …</p><button id="los" hidden>Mit Ton starten</button><button id="retry" hidden>Neu laden</button></section></div>
 <script>
 const trip=document.querySelector("#reise"),meter=document.querySelector("#meter"),progressLabel=document.querySelector("#phase"),readyBtn=document.querySelector("#los"),retry=document.querySelector("#retry");
 const channels=new Set();
@@ -176,15 +176,67 @@ for(const name of ["AudioContext","webkitAudioContext"]){
 function resumeAudio(){for(const ctx of channels)if(ctx.state==="suspended"||ctx.state==="interrupted")ctx.resume().catch(()=>{})}
 document.addEventListener("pointerdown",resumeAudio,true);
 document.addEventListener("keydown",resumeAudio,true);
+// Die vorhandene MP3 einmal dekodieren. Der Audiotakt bleibt vom Rendern unabhängig.
+window.pajoTon={
+ active:false,failed:false,serial:0,tracks:new Set(),started:false,
+ start(base64){
+  this.stop();this.failed=false;
+  const context=Array.from(channels).find(c=>c.state!=="closed");
+  if(!context)return false;
+  this.ctx=context;
+  this.gain=context.createGain();this.gain.gain.value=0;this.gain.connect(context.destination);
+  const token=this.serial;
+  try{
+   const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+   context.decodeAudioData(bytes.buffer,buf=>{
+    if(this.serial!==token)return;
+    this.buf=buf;this.begin()
+   },()=>{if(this.serial===token)this.fail()});
+   return true
+  }catch(e){this.fail();return false}
+ },
+ begin(){
+  if(!this.started||!this.buf||this.active)return;
+  try{
+   this.active=true;
+   const t=this.ctx.currentTime+.05;
+   this.play(t,true);this.play(t+this.buf.duration-4,false)
+  }catch(e){this.fail()}
+ },
+ play(t,first){
+  const ctx=this.ctx,voice=ctx.createBufferSource(),g=ctx.createGain();
+  const stamp=this.serial,end=t+this.buf.duration;
+  voice.buffer=this.buf;voice.connect(g);g.connect(this.gain);
+  const curve=Float32Array.from({length:129},(_,i)=>Math.sin(Math.PI*i/256));
+  if(!first)g.gain.setValueCurveAtTime(curve,t,4);
+  g.gain.setValueCurveAtTime(curve.slice().reverse(),end-4,4);
+  this.tracks.add(voice);
+  voice.onended=()=>{
+   voice.disconnect();g.disconnect();this.tracks.delete(voice);
+   if(stamp===this.serial&&this.active)this.play(end+this.buf.duration-8,false)
+  };
+  voice.start(t)
+ },
+ level(v){if(this.gain)this.gain.gain.setTargetAtTime(v,this.ctx.currentTime,.035)},
+ fail(){this.stop();this.failed=true},
+ stop(){
+  this.serial++;this.active=false;
+  for(const v of this.tracks){v.onended=null;v.stop();v.disconnect()}
+  this.tracks.clear();this.gain?.disconnect();this.gain=null;this.buf=null
+ }
+};
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden&&pajoTon.started)resumeAudio()
+});
 retry.onclick=()=>location.reload();
 window.pajoReady=()=>{meter.hidden=true;progressLabel.textContent="Die Akademie ist bereit.";readyBtn.hidden=false;readyBtn.focus()};
-readyBtn.onclick=()=>{resumeAudio();trip.hidden=true;canvas.focus();resizeGame()};
-window.pajoEnde=()=>{trip.hidden=false;readyBtn.hidden=true;meter.hidden=true;progressLabel.textContent="Spiel beendet. Du kannst diesen Tab schließen.";retry.textContent="Zum Startbildschirm";retry.hidden=false;for(const ctx of channels)ctx.suspend().catch(()=>{});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+readyBtn.onclick=()=>{resumeAudio();pajoTon.started=true;pajoTon.begin();trip.hidden=true;canvas.focus();resizeGame()};
+window.pajoEnde=()=>{pajoTon.started=false;pajoTon.stop();trip.hidden=false;readyBtn.hidden=true;meter.hidden=true;progressLabel.textContent="Spiel beendet. Du kannst diesen Tab schließen.";retry.textContent="Zum Startbildschirm";retry.hidden=false;for(const ctx of channels)ctx.suspend().catch(()=>{});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
 </script>
-<script src="pakete.js?v=9e763ab359f64a50"></script><script src="index.js?v=45"></script>
+<script src="pakete.js?v=d06dc4d238bef19e"></script><script src="index.js?v=46"></script>
 		<script>
 function startQuest(){
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":286063024,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":286068992,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
