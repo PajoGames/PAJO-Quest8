@@ -3,7 +3,7 @@
 	<head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
-		<title>PAJO Forschungsakademie Unterricht V43</title>
+		<title>PAJO Forschungsakademie Unterricht V45</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -128,7 +128,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 @media(max-width:750px){#screen:not(.imSpiel){position:static;margin:10px auto 0;display:block}#screen[hidden]{display:none!important}}
 </style>
 <div id="safe"></div>
-<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p><p id="hinweis"></p><button id="screen" type="button" style="width:auto">⛶ Vollbild</button></section></form>
+<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8 · V45</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p><p id="hinweis"></p><button id="screen" type="button" style="width:auto">⛶ Vollbild</button></section></form>
 <div id="turn">Bitte drehe dein Gerät ins Querformat.</div>
 <script>
 const gate=document.querySelector('#gate'),full=document.querySelector('#screen'),info=document.querySelector('#hinweis');
@@ -156,10 +156,35 @@ window.visualViewport?.addEventListener('resize',resizeGame);
 window.pajoModal=flag=>full.hidden=(!canFull||flag);
 resizeGame()
 </script>
-<script src="pakete.js"></script><script src="index.js"></script>
+<style>
+#reise{position:fixed;inset:0;z-index:15;background:radial-gradient(ellipse at 50% 35%,#23535a,#081d24);color:#ffe0a8;text-align:center;font:18px system-ui;display:grid;place-items:center}
+#reise[hidden],#reise [hidden]{display:none}
+#reise h2{font:normal 30px Georgia;margin:10px auto 22px}
+#reise progress{width:min(72vw,380px);height:17px;accent-color:#f4c486}
+#reise button{font:600 18px system-ui;border:none;border-radius:10px;padding:14px 26px;background:#f2ca8a;color:#112d35}
+#phase{color:#e5f1eb;margin:14px}
+#reise small{color:#8dd4cf;letter-spacing:3px}
+</style>
+<div hidden id="reise"><section><small>PAJO · QUEST 8 · V45</small><h2>Die Forschungsakademie</h2><progress id="meter" max="1" value="0"></progress><p id="phase">Spieldaten werden geladen …</p><button id="los" hidden>Mit Ton starten</button><button id="retry" hidden>Neu laden</button></section></div>
+<script>
+const trip=document.querySelector("#reise"),meter=document.querySelector("#meter"),progressLabel=document.querySelector("#phase"),readyBtn=document.querySelector("#los"),retry=document.querySelector("#retry");
+const channels=new Set();
+for(const name of ["AudioContext","webkitAudioContext"]){
+ const Original=window[name];
+ if(Original)window[name]=new Proxy(Original,{construct(cls,args){const ctx=Reflect.construct(cls,args);channels.add(ctx);return ctx}});
+}
+function resumeAudio(){for(const ctx of channels)if(ctx.state==="suspended"||ctx.state==="interrupted")ctx.resume().catch(()=>{})}
+document.addEventListener("pointerdown",resumeAudio,true);
+document.addEventListener("keydown",resumeAudio,true);
+retry.onclick=()=>location.reload();
+window.pajoReady=()=>{meter.hidden=true;progressLabel.textContent="Die Akademie ist bereit.";readyBtn.hidden=false;readyBtn.focus()};
+readyBtn.onclick=()=>{resumeAudio();trip.hidden=true;canvas.focus();resizeGame()};
+window.pajoEnde=()=>{trip.hidden=false;readyBtn.hidden=true;meter.hidden=true;progressLabel.textContent="Spiel beendet. Du kannst diesen Tab schließen.";retry.textContent="Zum Startbildschirm";retry.hidden=false;for(const ctx of channels)ctx.suspend().catch(()=>{});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+</script>
+<script src="pakete.js?v=9e763ab359f64a50"></script><script src="index.js?v=45"></script>
 		<script>
 function startQuest(){
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":285621672,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":286063024,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -197,7 +222,7 @@ const engine = new Engine(GODOT_CONFIG);
 		});
 	}
 
-	function displayFailureNotice(err) {
+	function displayFailureNotice(err) {trip.hidden=true;
 		console.error(err);
 		if (err instanceof Error) {
 			setStatusNotice(err.message);
@@ -258,7 +283,7 @@ const engine = new Engine(GODOT_CONFIG);
 				}
 			},
 		}).then(() => {
-			setStatusMode('hidden');
+			setStatusMode('hidden'); window.pajoReady();
 		}, displayFailureNotice);
 	}
 }());
