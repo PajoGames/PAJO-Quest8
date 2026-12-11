@@ -3,7 +3,7 @@
 	<head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
-		<title>PAJO Forschungsakademie Unterricht V47</title>
+		<title>PAJO Forschungsakademie Unterricht V48</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -127,7 +127,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 @media(max-width:750px){#screen{position:static;margin:10px auto 0;display:block}#screen[hidden]{display:none!important}}
 </style>
 <div id="safe"></div>
-<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8 · V47</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p><p id="hinweis"></p><button id="screen" type="button" style="width:auto">⛶ Vollbild</button></section></form>
+<form id="gate" autocomplete="off"><section><small>PAJO · QUEST 8 · V48</small><h1>Die Forschungsakademie</h1><label for="code">Passwort für den Unterricht</label><input required type="password" id="code" autocomplete="off" spellcheck="false" autocapitalize="none"><button>Akademie betreten</button><p id="meldung" role="status"></p><p id="hinweis"></p><button id="screen" type="button" style="width:auto">⛶ Vollbild</button></section></form>
 <div id="turn">Bitte drehe dein Gerät ins Querformat.</div>
 <script>
 const gate=document.querySelector('#gate'),full=document.querySelector('#screen'),info=document.querySelector('#hinweis');
@@ -195,7 +195,7 @@ resizeGame()
 #phase{color:#e5f1eb;margin:14px}
 #reise small{color:#8dd4cf;letter-spacing:3px}
 </style>
-<div hidden id="reise"><section><small>PAJO · QUEST 8 · V47</small><h2>Die Forschungsakademie</h2><progress id="meter" max="1" value="0"></progress><p id="phase">Spieldaten werden geladen …</p><button id="los" hidden>Mit Ton starten</button><button id="retry" hidden>Neu laden</button></section></div>
+<div hidden id="reise"><section><small>PAJO · QUEST 8 · V48</small><h2>Die Forschungsakademie</h2><progress id="meter" max="1" value="0"></progress><p id="phase">Spieldaten werden geladen …</p><button id="los" hidden>Mit Ton starten</button><button id="retry" hidden>Neu laden</button></section></div>
 <script>
 const trip=document.querySelector("#reise"),meter=document.querySelector("#meter"),progressLabel=document.querySelector("#phase"),readyBtn=document.querySelector("#los"),retry=document.querySelector("#retry");
 const channels=new Set();
@@ -263,10 +263,10 @@ window.pajoReady=()=>{meter.hidden=true;progressLabel.textContent="Die Akademie 
 readyBtn.onclick=()=>{resumeAudio();pajoTon.started=true;pajoTon.begin();trip.hidden=true;canvas.focus();resizeGame()};
 window.pajoEnde=()=>{pajoTon.started=false;pajoTon.stop();trip.hidden=false;readyBtn.hidden=true;meter.hidden=true;progressLabel.textContent="Spiel beendet. Du kannst diesen Tab schließen.";retry.textContent="Zum Startbildschirm";retry.hidden=false;for(const ctx of channels)ctx.suspend().catch(()=>{});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
 </script>
-<script src="pakete.js?v=3237bc5af350aa3b"></script><script src="index.js?v=47"></script>
+<script src="pakete.js?v=2dac031a7eb385dd"></script><script src="index.js?v=48"></script>
 		<script>
 function startQuest(){
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":286076320,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":286083712,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
